@@ -43,6 +43,7 @@ module.exports = async (req, res) => {
       deckData,
       deckId = null,
       oldDeckName = null,
+      deckFormat,
     } = payload;
 
     const finalCommanderName = commander?.name || cName;
@@ -81,6 +82,8 @@ module.exports = async (req, res) => {
       cards,
       sideboard: normalizedSideboard,
       deckData: deckDataPayload,
+      // Sin deckFormat el update conserva el actual y el create usa el default de la DB.
+      ...(deckFormat ? { deckFormat } : {}),
     };
 
     const composite = oldDeckName || deckName;

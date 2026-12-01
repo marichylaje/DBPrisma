@@ -271,6 +271,28 @@ test('payloads desmesurados se rechazan (cards > 500)', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('decks/save solo acepta formatos permitidos y no lo pisa si no se envía', async () => {
+  const invalid = await run('api/decks/save.js', {
+    method: 'POST', headers: bearer(deviceA),
+    body: { deckName: 'x', commanderName: 'A', cards: [], deckFormat: 'banana' },
+  });
+  assert.equal(invalid.statusCode, 400);
+
+  const valid = await run('api/decks/save.js', {
+    method: 'POST', headers: bearer(deviceA),
+    body: { deckName: 'x', commanderName: 'A', cards: [], deckFormat: 'free' },
+  });
+  assert.equal(valid.statusCode, 200);
+  assert.equal(calls.find((c) => c.model === 'userDeck' && c.method === 'create').args.data.deckFormat, 'free');
+
+  calls.length = 0;
+  await run('api/decks/save.js', {
+    method: 'POST', headers: bearer(deviceA),
+    body: { deckName: 'x', commanderName: 'A', cards: [] },
+  });
+  assert.equal('deckFormat' in calls.find((c) => c.model === 'userDeck' && c.method === 'create').args.data, false);
+});
+
 // ---- Fugas de información ----------------------------------------------------------------
 test('los errores 500 no devuelven el mensaje interno', async () => {
   overrides.set('userDeck.findMany', () => { throw new Error('SECRETO: connection string postgres://...'); });

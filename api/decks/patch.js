@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
     const payload = parseOrReject(res, deckPatchPayload, body);
     if (!payload) return;
 
-    const { id, deckDescription, instagram } = payload;
+    const { id, deckDescription, instagram, deckFormat } = payload;
 
     const existing = await prisma.userDeck.findFirst({ where: { id, userKey: auth.userKey } });
     if (!existing) {
@@ -37,6 +37,7 @@ module.exports = async (req, res) => {
       data: {
         deckDescription: deckDescription !== undefined ? deckDescription : existing.deckDescription,
         instagram: instagram !== undefined ? instagram : existing.instagram,
+        ...(deckFormat ? { deckFormat } : {}),
       },
     });
 

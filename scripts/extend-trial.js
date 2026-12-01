@@ -15,7 +15,7 @@
 require('dotenv').config();
 const readline = require('readline');
 
-const TRIAL_EXPIRY_DATE = '24-11-2026'; // dd-MM-yyyy
+const TRIAL_EXPIRY_DATE = '01-01-2027'; // dd-MM-yyyy
 
 const { prisma } = require('../lib/prisma');
 

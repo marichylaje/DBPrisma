@@ -381,7 +381,7 @@ Matriz de product IDs soportados:
 - `UserDeck` (mazos privados por usuario; también los exportados activamente a "Decks de Usuario")
 - `AllDecks` (modelo `AllDeck`; mazos de 97-103 cartas compartidos automáticamente, con `cardCount` indexado para filtrar en DB)
 - `SharedDeck` (mazos compartidos con expiración reactiva)
-- `UserCollection` (cartas por `userKey`)
+- `UserCollection` (cartas por `userKey`; `UserWishlist` igual. Cada copia es una entrada repetida en `cards`, sin cambios de esquema)
 - `DeckDownload` (contadores de descargas no-cloud)
 
 ### Torneos

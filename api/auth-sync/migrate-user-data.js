@@ -6,6 +6,7 @@ const { checkWriteRateLimit } = require('../../lib/rateLimit');
 const { sendServerError } = require('../../lib/httpError');
 const { serializable } = require('../../lib/transaction');
 const { DeckQuotaError, readDeckQuota, quotaResponse, sendDeckQuotaError } = require('../../lib/deckQuota');
+const { mergeCardCopies } = require('../../lib/cardCopies');
 
 /**
  * POST /api/auth-sync/migrate-user-data
@@ -112,19 +113,18 @@ module.exports = async (req, res) => {
         }
       }
 
-      // Wishlist: se fusiona (unión de nombres).
+      // Wishlist: se fusiona. Cada copia es una entrada repetida, así que se conserva
+      // el mayor número de copias de cada carta entre ambas listas.
       const [wishTarget, wishSource] = await Promise.all([
         tx.userWishlist.findUnique({ where: { userKey: userId } }),
         tx.userWishlist.findUnique({ where: { userKey: deviceKey } }),
       ]);
       if (wishSource) {
         if (wishTarget) {
-          const merged = [
-            ...new Set([
-              ...(Array.isArray(wishTarget.cards) ? wishTarget.cards : []),
-              ...(Array.isArray(wishSource.cards) ? wishSource.cards : []),
-            ]),
-          ];
+          const merged = mergeCardCopies(
+            Array.isArray(wishTarget.cards) ? wishTarget.cards : [],
+            Array.isArray(wishSource.cards) ? wishSource.cards : [],
+          );
           await tx.userWishlist.update({ where: { userKey: userId }, data: { cards: merged, ...link } });
           await tx.userWishlist.delete({ where: { userKey: deviceKey } });
         } else {

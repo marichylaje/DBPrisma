@@ -7,6 +7,7 @@ const { parseOrReject, cloudDeckSavePayload } = require("../../lib/validate");
 const { sendServerError } = require("../../lib/httpError");
 const { serializable } = require("../../lib/transaction");
 const { enforceDeckQuota, sendDeckQuotaError } = require("../../lib/deckQuota");
+const { DEFAULT_DECK_FORMAT } = require("../../lib/deckFormats");
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -46,6 +47,7 @@ module.exports = async (req, res) => {
       cards,
       sideboard,
       oldDeckName = null,
+      deckFormat,
     } = payload;
 
     const finalCommanderName = commander?.name || cName;
@@ -53,7 +55,8 @@ module.exports = async (req, res) => {
     const finalPartnerName = partner?.name || pName || null;
     const finalPartnerId = partner?.id || pId || null;
 
-    if (!finalCommanderName) {
+    // Solo los mazos Commander (y los de clientes viejos, que no envían formato) exigen comandante.
+    if ((deckFormat ?? DEFAULT_DECK_FORMAT) === DEFAULT_DECK_FORMAT && !finalCommanderName) {
       return res.status(400).json({ error: "commander_name_required" });
     }
 
@@ -67,12 +70,14 @@ module.exports = async (req, res) => {
       deckName,
       deckDescription,
       instagram,
-      commanderName: finalCommanderName,
+      commanderName: finalCommanderName || null,
       commanderId: finalCommanderId,
       partnerName: finalPartnerName,
       partnerId: finalPartnerId,
       cards,
       sideboard: Array.isArray(sideboard) ? sideboard : [],
+      // Sin deckFormat el update conserva el actual y el create usa el default de la DB.
+      ...(deckFormat ? { deckFormat } : {}),
     };
 
     const upserted = await serializable(async (tx) => {

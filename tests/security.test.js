@@ -293,6 +293,39 @@ test('decks/save solo acepta formatos permitidos y no lo pisa si no se envía', 
   assert.equal('deckFormat' in calls.find((c) => c.model === 'userDeck' && c.method === 'create').args.data, false);
 });
 
+test('clouddecks/save: solo Commander exige comandante; otros formatos se publican sin él', async () => {
+  const save = (body) =>
+    run('api/clouddecks/save.js', { method: 'POST', headers: bearer(deviceA), body: { deckName: 'x', cards: [], ...body } });
+
+  assert.equal((await save({})).statusCode, 400);
+  assert.equal((await save({ deckFormat: 'commander' })).statusCode, 400);
+  assert.equal((await save({ deckFormat: 'banana' })).statusCode, 400);
+
+  const standard = await save({ deckFormat: 'standard' });
+  assert.equal(standard.statusCode, 200);
+  const created = calls.find((c) => c.model === 'cloudDeck' && c.method === 'create');
+  assert.equal(created.args.data.deckFormat, 'standard');
+  assert.equal(created.args.data.commanderName, null);
+
+  calls.length = 0;
+  assert.equal((await save({ commanderName: 'Atraxa' })).statusCode, 200);
+  const legacy = calls.find((c) => c.model === 'cloudDeck' && c.method === 'create');
+  assert.equal('deckFormat' in legacy.args.data, false);
+});
+
+test('clouddecks/list: la galería pública solo trae Commander salvo que se pida otro formato', async () => {
+  const where = async (query) => {
+    calls.length = 0;
+    await run('api/clouddecks/list.js', { headers: bearer(deviceA), query });
+    return calls.find((c) => c.model === 'cloudDeck' && c.method === 'findMany').args.where;
+  };
+  assert.deepEqual(await where({}), { deckFormat: 'commander' });
+  assert.deepEqual(await where({ format: 'standard' }), { deckFormat: 'standard' });
+  assert.deepEqual(await where({ format: 'all' }), {});
+  assert.deepEqual(await where({ format: 'banana' }), { deckFormat: 'commander' });
+  assert.deepEqual(await where({ userKey: 'x' }), { userKey: 'dev_AAAA' });
+});
+
 // ---- Fugas de información ----------------------------------------------------------------
 test('los errores 500 no devuelven el mensaje interno', async () => {
   overrides.set('userDeck.findMany', () => { throw new Error('SECRETO: connection string postgres://...'); });

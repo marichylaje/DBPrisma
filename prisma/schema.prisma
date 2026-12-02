@@ -292,12 +292,13 @@ model CloudDeck {
   deckName        String
   deckDescription String?  @db.Text
   instagram       String?
-  commanderName   String
+  commanderName   String?
   commanderId     String?
   partnerName     String?
   partnerId       String?
   cards           Json
   sideboard       Json     @default("[]")
+  deckFormat      String   @default("commander") // ver lib/deckFormats.js; los no-commander no tienen commanderName
   downloadCount   Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

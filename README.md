@@ -323,10 +323,11 @@ Matriz de product IDs soportados:
 
 ### Mazos y colección
 - `POST /api/decks/save`
+- `POST /api/decks/sync-batch` (hasta 10 mazos y 100 `deletedDeckNames` por request; resultado por mazo)
 - `POST|PATCH /api/decks/patch`
 - `POST|DELETE /api/decks/delete`
 - `GET /api/decks/get`
-- `GET /api/decks/list`
+- `GET /api/decks/list` (opcional `?userKey=1&limit=1..25&cursor=<id>` → `{ decks, nextCursor }`)
 - `POST /api/decks/download`
 - `POST /api/decks/downloads/batch`
 - `POST /api/collection/save`

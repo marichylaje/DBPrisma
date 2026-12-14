@@ -6,6 +6,7 @@ const { resolveOwnerRecord } = require('../../lib/userLookup');
 const { checkWriteRateLimit } = require('../../lib/rateLimit');
 const { parseOrReject, collectionPayload } = require('../../lib/validate');
 const { sendServerError } = require('../../lib/httpError');
+const { trackNewPrintings } = require('../../lib/priceTracking');
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -30,6 +31,11 @@ module.exports = async (req, res) => {
     // Vincular la colección con la cuenta permite que los amigos puedan consultarla.
     const ownerData = userId ? { userId } : {};
 
+    const previous = await prisma.userCollection.findUnique({
+      where: { userKey },
+      select: { cards: true },
+    });
+
     const upserted = await prisma.userCollection.upsert({
       where: { userKey },
       create: {
@@ -44,6 +50,13 @@ module.exports = async (req, res) => {
         ...ownerData,
       },
     });
+
+    // El historial de precios de las cartas nuevas empieza al añadirlas; no debe romper el guardado.
+    try {
+      await trackNewPrintings(previous?.cards, payload.cards);
+    } catch (error) {
+      console.warn('[collection/save] price tracking failed:', error.message);
+    }
 
     res.status(200).json({ ok: true, collection: upserted });
   } catch (e) {

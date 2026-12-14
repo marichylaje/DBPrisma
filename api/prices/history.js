@@ -2,6 +2,7 @@ const { applyCors, handleCorsPreflight } = require(process.cwd() + '/lib/cors');
 const { prisma } = require('../../lib/prisma');
 const { checkRateLimitTiers } = require('../../lib/rateLimit');
 const { sendServerError } = require('../../lib/httpError');
+const { canonicalPriceKey } = require('../../lib/priceHistory');
 
 // Historial de precios de cartas: dato público (no pertenece a ningún usuario).
 module.exports = async (req, res) => {
@@ -22,9 +23,11 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'cardKey is required' });
     }
 
-    const record = await prisma.cardPriceHistory.findUnique({
-      where: { cardKey },
-    });
+    // Acepta la clave de colección (`Nombre|set|nº...`) o la canónica de la impresión.
+    const canonicalKey = canonicalPriceKey(cardKey);
+    const record = canonicalKey
+      ? await prisma.cardPriceHistory.findUnique({ where: { cardKey: canonicalKey } })
+      : null;
 
     res.status(200).json({
       ok: true,

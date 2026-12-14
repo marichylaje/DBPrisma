@@ -530,8 +530,13 @@ model UserTradeList {
   @@index([userId])
 }
 
+// Historial compartido por impresión: cardKey = "printing:<set>:<collector_number>".
+// lastSeenAt = última vez que alguna colección contenía la carta (base para limpiar huérfanas).
 model CardPriceHistory {
-  cardKey   String   @id
-  history   Json
-  updatedAt DateTime @updatedAt
+  cardKey    String   @id
+  history    Json
+  lastSeenAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([lastSeenAt])
 }

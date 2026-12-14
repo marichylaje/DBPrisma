@@ -10,8 +10,20 @@ jobs:
   refresh-prices:
     runs-on: ubuntu-latest
     steps:
+      # Cada llamada procesa lo que cabe en el límite de la función; se repite hasta no quedar cartas.
       - name: Trigger Price Refresh
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
         run: |
-          curl -X POST "https://db-prisma-rho.vercel.app/api/admin/refresh-prices" \
-            -H "Content-Type: application/json" \
-            -H "x-app-secret: ${{ secrets.ADMIN_SECRET }}"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            response=$(curl -sS --fail --max-time 120 -X POST \
+              "https://db-prisma-rho.vercel.app/api/admin/refresh-prices" \
+              -H "Content-Type: application/json" \
+              -H "x-app-secret: $ADMIN_SECRET")
+            echo "Attempt $attempt: $response"
+            remaining=$(echo "$response" | jq -r '.remainingCount // 0')
+            if [ "$remaining" -eq 0 ]; then
+              exit 0
+            fi
+          done
+          echo "::warning::Some card prices are still pending; the next run will continue."

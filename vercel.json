@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "api/admin/refresh-prices.js": { "maxDuration": 60 }
+  },
   "crons": [
     {
       "path": "/api/admin/reconcile-subscriptions",

@@ -132,13 +132,13 @@ test('admin: un token de usuario/dispositivo no sirve; ADMIN_SECRET y CRON_SECRE
   assert.equal(okCron.statusCode, 200);
 });
 
-test('cleanup conserva historiales activos y elimina los inactivos con más de 90 días sin actualizar', async () => {
+test('cleanup conserva historiales con cartas en alguna colección y borra los huérfanos tras el periodo de gracia', async () => {
   overrides.set('userCollection.findMany', () => [
-    { cards: ['Atraxa|mom|1', 'Atraxa|mom|1', 'Sol Ring|cmm|2'] },
+    { cards: ['Atraxa|mom|1|id-1|nonfoil', 'Atraxa|mom|1', 'Sol Ring|cmm|2'] },
   ]);
   overrides.set('cardPriceHistory.findMany', () => [
-    { cardKey: 'Atraxa|mom|1' },
-    { cardKey: 'Old Card|set|3' },
+    { cardKey: 'printing:mom:1' },
+    { cardKey: 'printing:set:3' },
   ]);
   overrides.set('cardPriceHistory.deleteMany', () => ({ count: 1 }));
   const res = await run('api/admin/cleanup.js', {
@@ -149,30 +149,36 @@ test('cleanup conserva historiales activos y elimina los inactivos con más de 9
   const staleLookup = calls.find(
     (call) => call.model === 'cardPriceHistory' && call.method === 'findMany',
   );
-  assert.ok(staleLookup.args.where.updatedAt.lt instanceof Date);
+  assert.ok(staleLookup.args.where.lastSeenAt.lt instanceof Date);
   assert.deepEqual(staleLookup.args.select, { cardKey: true });
 
   const historyDelete = calls.find(
     (call) => call.model === 'cardPriceHistory' && call.method === 'deleteMany',
   );
-  assert.deepEqual(historyDelete.args.where.cardKey.in, ['Old Card|set|3']);
+  assert.deepEqual(historyDelete.args.where.cardKey.in, ['printing:set:3']);
   assert.equal(res.body.activePriceCardKeys, 2);
   assert.equal(res.body.deleted.cardPriceHistory, 1);
 });
 
-test('refresh-prices omite las cartas ya actualizadas hoy y conserva la detección activa', async () => {
+test('refresh-prices omite las impresiones ya actualizadas hoy y comparte una fila por impresión', async () => {
   const now = new Date();
   const todayTimestamp = now.getTime();
   const yesterdayTimestamp = todayTimestamp - 24 * 60 * 60 * 1000;
-  const todayKey = 'Today Card|set|1';
-  const dueKey = 'Due Card|set|2';
+  const todayKey = 'printing:set:1';
+  const dueKey = 'printing:set:2';
+  // Dos usuarios con la misma carta (distintas claves de colección) → una sola impresión.
   overrides.set('userCollection.findMany', () => [
-    { cards: [todayKey, dueKey] },
+    { cards: ['Today Card|set|1', 'Due Card|set|2|id-2|foil'] },
+    { cards: ['Due Card|set|2'] },
   ]);
-  overrides.set('cardPriceHistory.findMany', () => [
-    { cardKey: todayKey, history: [{ timestamp: todayTimestamp, priceUsd: 1 }] },
-    { cardKey: dueKey, history: [{ timestamp: yesterdayTimestamp, priceUsd: 1 }] },
-  ]);
+  overrides.set('cardPriceHistory.findMany', (args) =>
+    args.where.cardKey?.in
+      ? [
+          { cardKey: todayKey, history: [{ timestamp: todayTimestamp, priceUsd: 1 }] },
+          { cardKey: dueKey, history: [{ timestamp: yesterdayTimestamp, priceUsd: 1 }] },
+        ]
+      : [],
+  );
 
   const originalFetch = global.fetch;
   const requests = [];
@@ -185,7 +191,7 @@ test('refresh-prices omite las cartas ya actualizadas hoy y conserva la detecci�
           name: 'Due Card',
           set: 'set',
           collector_number: '2',
-          prices: { usd: '2.00', eur: '1.80' },
+          prices: { usd: '2.00', eur: '1.80', usd_foil: '5.00', eur_foil: null },
         }],
       }),
     };
@@ -204,13 +210,27 @@ test('refresh-prices omite las cartas ya actualizadas hoy y conserva la detecci�
       (call) => call.model === 'cardPriceHistory' && call.method === 'upsert',
     );
     assert.equal(upsert.args.where.cardKey, dueKey);
-    assert.equal(upsert.args.update.lastSeenAt, undefined);
+    assert.equal(upsert.args.update.history.length, 2);
+    assert.equal(upsert.args.update.history[1].priceUsdFoil, 5);
     assert.equal(res.body.skippedCount, 1);
     assert.equal(res.body.updatedCount, 1);
+    assert.equal(res.body.remainingCount, 0);
   } finally {
     global.fetch = originalFetch;
   }
 });
+
+test('prices/history acepta la clave de colección y busca por la impresión canónica', async () => {
+  overrides.set('cardPriceHistory.findUnique', () => ({ history: [{ timestamp: 1, priceUsd: 3 }] }));
+  const res = await run('api/prices/history.js', {
+    query: { cardKey: 'Sol Ring|CMM|2|abc|foil' },
+  });
+  assert.equal(res.statusCode, 200);
+  const lookup = calls.find((call) => call.method === 'findUnique');
+  assert.equal(lookup.args.where.cardKey, 'printing:cmm:2');
+  assert.equal(res.body.history.length, 1);
+});
+
 
 // ---- Aislamiento entre usuarios (IDOR) ---------------------------------------------------
 test('decks/list ignora el userKey del cliente y filtra por el dueño del token', async () => {

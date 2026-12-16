@@ -191,7 +191,7 @@ test('refresh-prices omite las impresiones ya actualizadas hoy y comparte una fi
           name: 'Due Card',
           set: 'set',
           collector_number: '2',
-          prices: { usd: '2.00', eur: '1.80', usd_foil: '5.00', eur_foil: null },
+          prices: { usd: '2.00', eur: '1.80', usd_foil: '5.00', eur_foil: null, usd_etched: '6.50' },
         }],
       }),
     };
@@ -212,6 +212,7 @@ test('refresh-prices omite las impresiones ya actualizadas hoy y comparte una fi
     assert.equal(upsert.args.where.cardKey, dueKey);
     assert.equal(upsert.args.update.history.length, 2);
     assert.equal(upsert.args.update.history[1].priceUsdFoil, 5);
+    assert.equal(upsert.args.update.history[1].priceUsdEtched, 6.5);
     assert.equal(res.body.skippedCount, 1);
     assert.equal(res.body.updatedCount, 1);
     assert.equal(res.body.remainingCount, 0);

@@ -232,6 +232,28 @@ test('prices/history acepta la clave de colección y busca por la impresión can
   assert.equal(res.body.history.length, 1);
 });
 
+test('prices/history-batch devuelve el historial por clave enviada y valida el lote', async () => {
+  overrides.set('cardPriceHistory.findMany', () => [
+    { cardKey: 'printing:cmm:2', history: [{ timestamp: 1, priceUsd: 3 }] },
+  ]);
+  const res = await run('api/prices/history-batch.js', {
+    method: 'POST',
+    body: { cardKeys: ['Sol Ring|CMM|2|abc|foil', 'Sin set'] },
+  });
+  assert.equal(res.statusCode, 200);
+  const lookup = calls.find((call) => call.method === 'findMany');
+  assert.deepEqual(lookup.args.where.cardKey.in, ['printing:cmm:2']);
+  assert.equal(res.body.histories['Sol Ring|CMM|2|abc|foil'].length, 1);
+  assert.deepEqual(res.body.histories['Sin set'], []);
+
+  const tooMany = await run('api/prices/history-batch.js', {
+    method: 'POST',
+    body: { cardKeys: Array.from({ length: 51 }, (_, i) => `Card|set|${i}`) },
+  });
+  assert.equal(tooMany.statusCode, 400);
+  assert.equal((await run('api/prices/history-batch.js')).statusCode, 405);
+});
+
 
 // ---- Aislamiento entre usuarios (IDOR) ---------------------------------------------------
 test('decks/list ignora el userKey del cliente y filtra por el dueño del token', async () => {

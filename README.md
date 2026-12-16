@@ -283,7 +283,7 @@ Otros comandos:
 Autenticación:
 - Endpoints de datos y de usuario exigen `Authorization: Bearer <JWT>` (sesión de cuenta o de dispositivo; ver "Modelo de identidad").
 - Endpoints admin/internos (`/api/admin/*`) usan `x-app-secret: <ADMIN_SECRET>` o `Authorization: Bearer <CRON_SECRET>` (Vercel Cron).
-- Públicos (con rate limit): `auth-register`, `auth-login`, `auth-device`, `alldecks/list` (`?view=summary&limit=&cursor=` paginado y sin cartas), `alldecks/get` (cartas de un deck), `share/get`, `prices/history`, `tournaments/search`, `decks/downloads/batch`, `analytics/track`.
+- Públicos (con rate limit): `auth-register`, `auth-login`, `auth-device`, `alldecks/list` (`?view=summary&limit=&cursor=` paginado y sin cartas), `alldecks/get` (cartas de un deck), `share/get`, `prices/history`, `prices/history-batch`, `tournaments/search`, `decks/downloads/batch`, `analytics/track`.
 - Excepciones:
   - `/api/iap/apple-webhook` (firma criptográfica Apple)
   - `/api/iap/google-webhook` (OIDC token de Pub/Sub)
@@ -368,7 +368,7 @@ Matriz de product IDs soportados:
 ### Analítica y precios
 - `POST /api/analytics/track`
 - `GET /api/prices/history`
-- `POST /api/admin/refresh-prices`
+- `POST /api/prices/history-batch` (hasta 50 claves; devuelve `histories[clave]`)- `POST /api/admin/refresh-prices`
 
 ## Base de datos (resumen)
 

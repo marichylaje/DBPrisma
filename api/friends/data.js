@@ -20,6 +20,7 @@ function mapDeck(deck) {
     deckDescription: deck.deckDescription ?? null,
     commanderName: deck.commanderName,
     partnerName: deck.partnerName ?? null,
+    bracketRating: deck.bracketRating ?? null,
     cards: Array.isArray(deck.cards) ? deck.cards : [],
     sideboard: Array.isArray(deck.sideboard) ? deck.sideboard : [],
     updatedAt: deck.updatedAt,

@@ -169,6 +169,11 @@ model UserDeck {
   sideboard       Json     @default("[]")
   deckData        Json?
   deckFormat      String   @default("commander") // ver lib/deckFormats.js (CHECK en la migración)
+  // Commander Bracket calculado por el cliente (CHECK en la migración): rating 1..5 en pasos de 0.5.
+  bracketRating    Float?
+  officialBracket  Int?
+  bracketData      Json?
+  bracketUpdatedAt DateTime?
   downloadCount   Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

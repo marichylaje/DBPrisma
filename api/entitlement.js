@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
       active: subActive || trialActive,
       source,
       expiryMs,
-      trialExpiryMs: trial.expiryMs,
+      trialExpiryMs: subActive ? null : trial.expiryMs,
     });
   } catch (e) {
     sendServerError(res, '/api/entitlement', e);

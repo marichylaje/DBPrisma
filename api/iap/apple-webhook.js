@@ -11,6 +11,7 @@ const { verifyAndDecodeNotification } = require('../../lib/iap-apple-server');
 const { logIapEvent } = require('../../lib/iapLogger');
 const { translateAppleEvent } = require('../../lib/iap/eventTranslator');
 const { sendToEventTracking } = require('../../lib/iap/eventTrackingService');
+const { endTrialForPaidUserSafe } = require('../../lib/trialExclusivity');
 
 function mapToEntitlementUpdate(notificationType, subtype, transaction) {
   const expiresDate = transaction?.expiresDate || null;
@@ -95,6 +96,7 @@ module.exports = async (req, res) => {
           where: { userKey: ent.userKey },
           data: { ...update, lastVerifyAt: new Date(), verifyError: null },
         });
+        if (update.subActive) await endTrialForPaidUserSafe(prisma, ent.userKey);
 
         const eventProductId = transaction?.productId || ent.subProductId;
         const translated = translateAppleEvent(notificationType, eventProductId);

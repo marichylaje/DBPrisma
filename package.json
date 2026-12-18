@@ -14,7 +14,8 @@
     "studio": "prisma studio",
     "socket": "node socket-server.js",
     "test": "node --test tests/*.test.js",
-    "extend-trial": "node scripts/extend-trial.js"
+    "extend-trial": "node scripts/extend-trial.js",
+    "set-premium": "node scripts/set-premium.js"
   },
   "dependencies": {
     "@apple/app-store-server-library": "^3.1.0",

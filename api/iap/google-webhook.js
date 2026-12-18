@@ -12,6 +12,7 @@ const { verifyPubSubPushToken } = require('../../lib/google-pubsub-auth');
 const { logIapEvent } = require('../../lib/iapLogger');
 const { translateGoogleEvent } = require('../../lib/iap/eventTranslator');
 const { sendToEventTracking } = require('../../lib/iap/eventTrackingService');
+const { endTrialForPaidUserSafe } = require('../../lib/trialExclusivity');
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -75,6 +76,7 @@ module.exports = async (req, res) => {
               verifyError: null,
             },
           });
+          if (r.active) await endTrialForPaidUserSafe(prisma, ent.userKey);
         } catch (verifyErr) {
           logIapEvent({ level: 'error', source: 'google', event: 'webhook_reverify_failed', userKey, error: String((verifyErr && verifyErr.message) || verifyErr) });
           await prisma.userEntitlement.update({

@@ -11,6 +11,7 @@ const { getSubscriptionStateByToken, mapGoogleStateToStatus } = require('../../l
 const { getSubscriptionStatusByOriginalTransactionId } = require('../../lib/iap-apple-server');
 const { checkAdminSecret } = require('../../lib/auth');
 const { logIapEvent } = require('../../lib/iapLogger');
+const { endTrialForPaidUserSafe } = require('../../lib/trialExclusivity');
 
 const APPLE_SERVER_API_CONFIGURED = !!(
   process.env.APPLE_ISSUER_ID &&
@@ -47,6 +48,7 @@ module.exports = async (req, res) => {
               verifyError: null,
             },
           });
+          if (r.active) await endTrialForPaidUserSafe(prisma, ent.userKey);
           results.android.push({ userKey: ent.userKey, ok: true, active: r.active });
         } catch (e) {
           logIapEvent({ level: 'error', source: 'android', event: 'reconcile_row_failed', userKey: ent.userKey, error: String((e && e.message) || e) });
@@ -76,6 +78,7 @@ module.exports = async (req, res) => {
               verifyError: null,
             },
           });
+          if (r.active) await endTrialForPaidUserSafe(prisma, ent.userKey);
           results.ios.push({ userKey: ent.userKey, ok: true, active: r.active });
         } catch (e) {
           logIapEvent({ level: 'error', source: 'apple', event: 'reconcile_row_failed', userKey: ent.userKey, error: String((e && e.message) || e) });

@@ -7,6 +7,7 @@ const { requireOwner } = require('../../lib/auth');
 const { logIapEvent } = require('../../lib/iapLogger');
 const { checkRateLimitTiers } = require('../../lib/rateLimit');
 const { resolveOwnerRecord } = require('../../lib/userLookup');
+const { endTrialForPaidUserSafe } = require('../../lib/trialExclusivity');
 
 const MAX_FIELD_LENGTH = 20000;
 const IOS_ALLOWED_PRODUCT_IDS = new Set([
@@ -124,6 +125,7 @@ const handler = async (req, res) => {
         create: { userKey, nickname, subActive:verifiedResult.active, subPlatform:'ios', subProductId:verifiedResult.productId, subExpiry: verifiedResult.expiryMs? new Date(verifiedResult.expiryMs): null, appleOriginalTransactionId: verifiedResult.originalTransactionId || null },
         update: {           nickname, subActive:verifiedResult.active, subPlatform:'ios', subProductId:verifiedResult.productId, subExpiry: verifiedResult.expiryMs? new Date(verifiedResult.expiryMs): null, appleOriginalTransactionId: verifiedResult.originalTransactionId || null },
       });
+      if (verifiedResult.active) await endTrialForPaidUserSafe(prisma, userKey);
       logIapEvent({ source: 'apple', event: 'verify_ok', userKey, active: verifiedResult.active, productId: verifiedResult.productId });
       return res.json({ active:verifiedResult.active, expiryMs:verifiedResult.expiryMs ?? null, pending:false });
     }
@@ -182,6 +184,7 @@ const handler = async (req, res) => {
         create: { userKey, nickname, subActive:r.active, subPlatform:'android', subProductId:r.productId || body.productId, subExpiry: r.expiryMs? new Date(r.expiryMs): null, pendingAndroid:false, androidPurchaseToken: body.purchaseToken, lastVerifyAt:new Date(), verifyError:null },
         update: {           nickname, subActive:r.active, subPlatform:'android', subProductId:r.productId || body.productId, subExpiry: r.expiryMs? new Date(r.expiryMs): null, pendingAndroid:false, androidPurchaseToken: body.purchaseToken, lastVerifyAt:new Date(), verifyError:null },
       });
+      if (r.active) await endTrialForPaidUserSafe(prisma, userKey);
       logIapEvent({ source: 'android', event: 'verify_ok', userKey, active: r.active, productId: r.productId });
       return res.json({ active:r.active, expiryMs:r.expiryMs ?? null, pending:false });
     }

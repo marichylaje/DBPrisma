@@ -2,6 +2,7 @@
 const { prisma } = require('../../lib/prisma');
 const { verifyAndroidSub } = require('../../lib/iap-google');
 const { checkAdminSecret } = require('../../lib/auth');
+const { endTrialForPaidUserSafe } = require('../../lib/trialExclusivity');
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -29,6 +30,7 @@ module.exports = async (req, res) => {
             verifyError: null,
           },
         });
+        if (r.active) await endTrialForPaidUserSafe(prisma, ent.userKey);
         results.push({ userKey: ent.userKey, active: r.active, ok: true });
       } catch (e) {
         await prisma.userEntitlement.update({

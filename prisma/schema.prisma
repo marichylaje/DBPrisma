@@ -36,6 +36,20 @@ model AuthEmailChallenge {
   @@index([expiresAt])
 }
 
+// Código efímero de un solo uso para abrir la web con la sesión de la app (solo se guarda su HMAC).
+model WebHandoffCode {
+  id        String    @id @default(cuid())
+  codeHash  String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 // ----------------------------------------------------
 // TABLAS PROPIAS / COMPARTIDAS DE TRACKING Y ANALÍTICA
 // ----------------------------------------------------
@@ -245,6 +259,7 @@ model SharedDeck {
 }
 
 model User {
+  webHandoffCodes            WebHandoffCode[]
   devices                    UniqueDeviceUser[]
   decks                      UserDeck[]
   cloudDecks                 CloudDeck[]

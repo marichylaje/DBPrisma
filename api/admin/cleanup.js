@@ -46,12 +46,14 @@ module.exports = async (req, res) => {
       sharedDecks,
       iapTracking,
       authEmailChallenges,
+      webHandoffCodes,
     ] = await Promise.all([
       prisma.rateLimitHit.deleteMany({ where: { windowStart: { lt: new Date(now - 2 * DAY_MS) } } }),
       prisma.analyticsEvent.deleteMany({ where: { occurredAt: { lt: new Date(now - 90 * DAY_MS) } } }),
       prisma.sharedDeck.deleteMany({ where: { createdAt: { lt: new Date(now - 3 * DAY_MS) } } }),
       prisma.iapTrackingEvent.deleteMany({ where: { occurredAt: { lt: new Date(now - 180 * DAY_MS) } } }),
       prisma.authEmailChallenge.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }),
+      prisma.webHandoffCode.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }),
     ]);
     let deletedPriceHistory = 0;
     for (let i = 0; i < inactivePriceKeys.length; i += 500) {
@@ -69,6 +71,7 @@ module.exports = async (req, res) => {
         sharedDeck: sharedDecks.count,
         iapTrackingEvent: iapTracking.count,
         authEmailChallenge: authEmailChallenges.count,
+        webHandoffCode: webHandoffCodes.count,
         cardPriceHistory: deletedPriceHistory,
       },
       activePriceCardKeys: activeCardKeys.size,
